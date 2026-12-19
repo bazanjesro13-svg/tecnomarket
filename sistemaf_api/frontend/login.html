@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Iniciar sesión - SISTEMAF</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1.5rem;
+            font-family: 'Inter', system-ui, sans-serif;
+            color: #f1f5f9;
+            background:
+                radial-gradient(circle at 20% 20%, rgba(99, 102, 241, 0.25), transparent 45%),
+                radial-gradient(circle at 80% 80%, rgba(139, 92, 246, 0.2), transparent 45%),
+                #0f172a;
+        }
+
+        canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+        }
+
+        .card {
+            position: relative;
+            z-index: 1;
+            width: 100%;
+            max-width: 400px;
+            padding: 2.5rem 2rem;
+            background: #1e293b;
+            border: 1px solid rgba(148, 163, 184, 0.15);
+            border-radius: 24px;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.4);
+        }
+
+        h1 { text-align: center; font-size: 1.6rem; margin-bottom: 0.25rem; }
+        .sub { text-align: center; color: #94a3b8; font-size: 0.95rem; margin-bottom: 1.75rem; }
+
+        label { display: block; margin-bottom: 0.4rem; font-size: 0.85rem; font-weight: 600; color: #cbd5e1; }
+
+        input {
+            width: 100%;
+            padding: 0.8rem 1rem;
+            margin-bottom: 1.1rem;
+            font: inherit;
+            color: #f1f5f9;
+            background: #0f172a;
+            border: 1px solid rgba(148, 163, 184, 0.2);
+            border-radius: 12px;
+            outline: none;
+        }
+        input:focus { border-color: #818cf8; box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.25); }
+
+        button {
+            width: 100%;
+            padding: 0.9rem;
+            font: inherit;
+            font-weight: 600;
+            color: #fff;
+            background: linear-gradient(135deg, #6366f1, #8b5cf6);
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+        }
+        button:disabled { opacity: 0.7; cursor: wait; }
+
+        .error {
+            display: none;
+            margin-bottom: 1rem;
+            padding: 0.7rem 0.9rem;
+            font-size: 0.9rem;
+            color: #fecaca;
+            background: rgba(239, 68, 68, 0.15);
+            border: 1px solid rgba(239, 68, 68, 0.4);
+            border-radius: 8px;
+        }
+    </style>
+</head>
+<body>
+    <canvas></canvas>
+
+    <form class="card" id="login-form">
+        <h1>T.GAMER</h1>
+        <p class="sub">Inicia sesión para continuar</p>
+        <div class="error" id="error" role="alert"></div>
+        <label for="nombreu">Usuario</label>
+        <input type="text" id="nombreu" autocomplete="username" required autofocus>
+        <label for="clave">Contraseña</label>
+        <input type="password" id="clave" autocomplete="current-password" required>
+        <button type="submit" id="submit">Iniciar sesión</button>
+    </form>
+
+    <script>
+        // ===== Login =====
+        const API_BASE_URL = 'http://localhost:8081';
+        const KEY = 'sistemaf_auth';
+
+        // Si ya hay sesión, ir directo al sistema
+        try {
+            const s = JSON.parse(sessionStorage.getItem(KEY));
+            if (s && s.token) location.href = 'index.html';
+        } catch (e) { /* sin sesión */ }
+
+        const form = document.getElementById('login-form');
+        const btn = document.getElementById('submit');
+        const errorBox = document.getElementById('error');
+
+        function mostrarError(msg) {
+            errorBox.textContent = msg;
+            errorBox.style.display = 'block';
+        }
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            errorBox.style.display = 'none';
+            btn.disabled = true;
+            btn.textContent = 'Ingresando...';
+            try {
+                const res = await fetch(`${API_BASE_URL}/auth/login`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        nombreu: document.getElementById('nombreu').value.trim(),
+                        clave: document.getElementById('clave').value
+                    })
+                });
+                if (res.status === 401) throw new Error('Usuario o contraseña incorrectos');
+                if (!res.ok) throw new Error('No se pudo iniciar sesión');
+                const data = await res.json();
+                sessionStorage.setItem(KEY, JSON.stringify({
+                    token: data.token, nombreu: data.nombreu, rol: data.rol
+                }));
+                location.href = 'index.html';
+            } catch (err) {
+                mostrarError(err instanceof TypeError ? 'No se pudo conectar con el servidor' : err.message);
+                btn.disabled = false;
+                btn.textContent = 'Iniciar sesión';
+            }
+        });
+
+        // ===== Efecto de bolas conectadas =====
+        const canvas = document.querySelector('canvas');
+        const ctx = canvas.getContext('2d');
+
+        function ajustar() {
+            canvas.width = innerWidth;
+            canvas.height = innerHeight;
+        }
+        ajustar();
+        addEventListener('resize', ajustar);
+
+        class Bola {
+            constructor(x, y) {
+                this.x = x;
+                this.y = y;
+                this.radio = 1.5;
+                this.dirX = Math.random() * 2 - 1;
+                this.dirY = Math.random() * 2 - 1;
+                this.velocidad = 1.5;
+            }
+            dibujar() {
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.radio, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            mover() {
+                this.x += this.dirX * this.velocidad;
+                this.y += this.dirY * this.velocidad;
+                if (this.x + this.radio > canvas.width || this.x < 0) this.dirX *= -1;
+                if (this.y + this.radio > canvas.height || this.y < 0) this.dirY *= -1;
+            }
+        }
+
+        const bolas = [];
+        for (let i = 0; i < 100; i++) {
+            bolas.push(new Bola(canvas.width / 2, canvas.height / 2));
+        }
+
+        function animar() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = 'rgba(129, 140, 248, 0.9)';
+            bolas.forEach((bola, i) => {
+                for (let j = i + 1; j < bolas.length; j++) {
+                    const dx = bolas[j].x - bola.x;
+                    const dy = bolas[j].y - bola.y;
+                    const dist = Math.sqrt(dx * dx + dy * dy);
+                    if (dist < 100) {
+                        ctx.strokeStyle = `rgba(129, 140, 248, ${0.5 * (1 - dist / 100)})`;
+                        ctx.beginPath();
+                        ctx.moveTo(bola.x, bola.y);
+                        ctx.lineTo(bolas[j].x, bolas[j].y);
+                        ctx.stroke();
+                    }
+                }
+                bola.dibujar();
+                bola.mover();
+            });
+            requestAnimationFrame(animar);
+        }
+        animar();
+    </script>
+</body>
+</html>

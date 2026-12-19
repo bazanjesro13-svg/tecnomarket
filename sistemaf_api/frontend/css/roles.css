@@ -1,0 +1,54 @@
+/* Botón cerrar sesión */
+.btn-logout {
+    margin-left: 0.5rem;
+    padding: 0.5rem 0.9rem;
+    font: inherit;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+    background: transparent;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    transition: all var(--transition-base);
+}
+.btn-logout:hover { color: #fff; background: var(--danger-color); border-color: var(--danger-color); }
+
+/* ===== Permisos visuales por rol (el backend es quien realmente los aplica) ===== */
+/* Solo ADMIN ve Usuarios */
+body:not([data-rol="ADMIN"]) .nav-item[data-section="usuarios"] { display: none; }
+
+/* VENDEDOR: no modifica productos, empleados ni distritos; no elimina clientes/facturas */
+body[data-rol="VENDEDOR"] #btn-add-producto,
+body[data-rol="VENDEDOR"] #btn-add-empleado,
+body[data-rol="VENDEDOR"] #btn-add-distrito,
+body[data-rol="VENDEDOR"] #productos-grid .data-card-actions,
+body[data-rol="VENDEDOR"] #empleados-grid .data-card-actions,
+body[data-rol="VENDEDOR"] #distritos-grid .data-card-actions,
+body[data-rol="VENDEDOR"] [onclick^="deleteCliente"],
+body[data-rol="VENDEDOR"] [onclick^="deleteFactura"] { display: none !important; }
+
+/* SOPORTE: solo lectura */
+body[data-rol="SOPORTE"] .section-header .btn-primary,
+body[data-rol="SOPORTE"] .data-card-actions { display: none !important; }
+
+/* Enlace al API (Swagger): mismo aspecto que los items del menú, sin cambiar de sección */
+.nav-link-api {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 1rem 1.25rem;
+    border-radius: var(--radius-md);
+    color: var(--text-secondary);
+    font-size: 0.95rem;
+    font-weight: 500;
+    text-decoration: none;
+    cursor: pointer;
+    transition: all var(--transition-base);
+}
+.nav-link-api svg { width: 22px; height: 22px; }
+.nav-link-api:hover {
+    background: var(--bg-hover);
+    color: var(--text-primary);
+    transform: translateX(4px);
+}
